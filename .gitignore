@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+.env
+database/mediexplain.db
+uploads/*
+outputs/*
+!uploads/.gitkeep
+!outputs/.gitkeep

@@ -4,20 +4,23 @@ OCR module.
 Extracts raw text from an uploaded PDF/JPG/JPEG/PNG lab report.
 
 Design notes:
-- Uses Tesseract OCR (via pytesseract) with OpenCV preprocessing for images.
-- PDFs are first converted to images with pdf2image (needs poppler on Windows)
-  and, if that fails, text is pulled directly from the PDF with PyPDF2
-  (works for "digital" PDFs that are not scanned).
-- If Tesseract / poppler are not installed on the demo machine, OCR is
-  skipped and a clear, user-facing error is returned instead of crashing -
-  this keeps the rest of the pipeline demoable with the bundled sample data.
+- Uses Tesseract OCR (via pytesseract) with optional OpenCV preprocessing for images.
+- PDFs first try direct text extraction via PyPDF2 (works for "digital" PDFs
+  and runs anywhere including Vercel serverless without native binaries).
+- If direct text extraction finds no text layer, PDFs fall back to pdf2image +
+  Tesseract (needs poppler + tesseract installed locally).
+- On serverless hosts without Tesseract, if ANTHROPIC_API_KEY is configured and
+  FORCE_OFFLINE_DEMO is false, images fall back to Claude Vision transcription;
+  otherwise a clear user-facing flag (`needs_client_ocr`) lets the web UI run
+  in-browser OCR or prompt the user cleanly instead of crashing.
 """
+import base64
 import io
 import os
 from dataclasses import dataclass
 from typing import Optional
 
-from config.settings import TESSERACT_CMD, POPPLER_PATH
+from config.settings import TESSERACT_CMD, POPPLER_PATH, ANTHROPIC_API_KEY, FORCE_OFFLINE_DEMO
 
 
 @dataclass
@@ -26,6 +29,7 @@ class OCRResult:
     text: str = ""
     error: Optional[str] = None
     engine_used: str = ""
+    needs_client_ocr: bool = False
 
 
 def _configure_tesseract():
@@ -49,11 +53,74 @@ def _preprocess_image(pil_image):
     return thresh
 
 
-def _ocr_image(pil_image) -> OCRResult:
+def _ocr_image_with_vision(file_bytes: bytes, ext: str) -> Optional[OCRResult]:
+    """Serverless fallback using Anthropic Vision when Tesseract binary is absent."""
+    if not ANTHROPIC_API_KEY or FORCE_OFFLINE_DEMO:
+        return None
+    media_types = {
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+        "png": "image/png",
+    }
+    media_type = media_types.get(ext.lower())
+    if not media_type:
+        return None
+
+    try:
+        import anthropic
+
+        client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+        b64 = base64.standard_b64encode(file_bytes).decode("ascii")
+        response = client.messages.create(
+            model="claude-sonnet-4-6",
+            max_tokens=1500,
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "image",
+                            "source": {
+                                "type": "base64",
+                                "media_type": media_type,
+                                "data": b64,
+                            },
+                        },
+                        {
+                            "type": "text",
+                            "text": (
+                                "Transcribe the laboratory report text from this image accurately, "
+                                "one test row per line with test name, numeric value, unit, and "
+                                "reference range separated by spaces. Output only the extracted text "
+                                "without commentary or interpretation."
+                            ),
+                        },
+                    ],
+                }
+            ],
+        )
+        parts = [block.text for block in response.content if getattr(block, "type", "") == "text"]
+        text = "\n".join(parts).strip()
+        if text:
+            return OCRResult(success=True, text=text, engine_used="claude-vision-ocr")
+    except Exception:
+        return None
+    return None
+
+
+def _ocr_image(pil_image, file_bytes: Optional[bytes] = None, ext: str = "") -> OCRResult:
     try:
         pytesseract = _configure_tesseract()
     except Exception as e:
-        return OCRResult(success=False, error=f"Tesseract/pytesseract is not available: {e}")
+        if file_bytes:
+            vision = _ocr_image_with_vision(file_bytes, ext)
+            if vision:
+                return vision
+        return OCRResult(
+            success=False,
+            error=f"Tesseract/pytesseract is not available on the server: {e}",
+            needs_client_ocr=True,
+        )
 
     try:
         processed = _preprocess_image(pil_image)
@@ -66,7 +133,15 @@ def _ocr_image(pil_image) -> OCRResult:
             return OCRResult(success=False, error="OCR ran but no readable text was found in the image.")
         return OCRResult(success=True, text=text, engine_used="tesseract")
     except Exception as e:
-        return OCRResult(success=False, error=f"OCR failed to run: {e}")
+        if file_bytes:
+            vision = _ocr_image_with_vision(file_bytes, ext)
+            if vision:
+                return vision
+        return OCRResult(
+            success=False,
+            error=f"Server OCR is unavailable ({e}).",
+            needs_client_ocr=True,
+        )
 
 
 def _pdf_to_images(file_bytes: bytes):
@@ -99,7 +174,7 @@ def extract_text(file_bytes: bytes, filename: str) -> OCRResult:
             pil_image = Image.open(io.BytesIO(file_bytes))
         except Exception as e:
             return OCRResult(success=False, error=f"Could not open image file: {e}")
-        return _ocr_image(pil_image)
+        return _ocr_image(pil_image, file_bytes=file_bytes, ext=ext)
 
     if ext == "pdf":
         # First try direct text extraction (fast, works for digital/text PDFs)
@@ -119,7 +194,8 @@ def extract_text(file_bytes: bytes, filename: str) -> OCRResult:
                 success=False,
                 error=(
                     "This PDF has no extractable text layer and could not be converted to "
-                    f"images for OCR (poppler may be missing): {e}"
+                    f"images for OCR on the server ({e}). Try uploading a page photo (JPG/PNG) "
+                    "or pasting the report text directly."
                 ),
             )
 

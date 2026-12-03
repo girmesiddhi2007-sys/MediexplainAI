@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediExplain AI — Multilingual Medical Report Simplifier</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f0f4f9;
+      --border: #dce4ef;
+      --text: #182230;
+      --muted: #5a687a;
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --primary-soft: #e8f0fe;
+      --warn-bg: #fff8e1;
+      --warn-border: #f5c242;
+      --warn-text: #734c00;
+      --danger-bg: #fdecec;
+      --danger-border: #f1a6a6;
+      --danger-text: #842029;
+      --ok-bg: #e7f6ed;
+      --ok-text: #0f5132;
+      --neutral-bg: #e9edf2;
+      --neutral-text: #41464b;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(16, 30, 54, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand h2 {
+      margin: 0 0 0.25rem 0;
+      font-size: 1.28rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .brand p {
+      margin: 0 0 1.25rem 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.94rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-btn:hover { background: var(--surface-alt); }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+      border-color: #c9dcfe;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 0.9rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .main {
+      padding: 2rem 2.4rem 3rem;
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .hero {
+      text-align: center;
+      padding: 0.5rem 0 1rem;
+    }
+    .hero h1 { margin: 0 0 0.3rem; font-size: 2rem; }
+    .hero p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+
+    .banner-warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius);
+      margin: 1rem 0 1.25rem;
+      font-size: 0.93rem;
+    }
+
+    .banner-danger {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      padding: 0.9rem 1rem;
+      border-radius: var(--radius);
+      margin: 1rem 0;
+      font-size: 0.94rem;
+      font-weight: 500;
+    }
+
+    .banner-info {
+      background: var(--primary-soft);
+      border: 1px solid #c9dcfe;
+      color: #0b3d91;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius);
+      margin: 1rem 0;
+      font-size: 0.93rem;
+    }
+
+    .banner-ok {
+      background: var(--ok-bg);
+      border: 1px solid #a9dfc0;
+      color: var(--ok-text);
+      padding: 0.8rem 1rem;
+      border-radius: var(--radius);
+      margin: 0.8rem 0 1rem;
+      font-weight: 500;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1rem;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.75rem;
+      margin: 0.9rem 0 1.2rem;
+    }
+
+    .step-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 0.5rem;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .step-tile .icon { font-size: 1.6rem; }
+    .step-tile .label { font-size: 0.84rem; font-weight: 600; margin-top: 0.2rem; }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1rem;
+      align-items: end;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.9rem;
+      margin: 0.75rem 0 1rem;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+    }
+    .metric-card .k { font-size: 0.8rem; color: var(--muted); }
+    .metric-card .v { font-size: 1.2rem; font-weight: 700; margin-top: 0.15rem; }
+
+    label.field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 0.35rem;
+    }
+
+    select, textarea, input[type="text"] {
+      width: 100%;
+      padding: 0.62rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    textarea { resize: vertical; min-height: 130px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.65rem 1.1rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-danger {
+      color: var(--danger-text);
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
+    .btn-sm { padding: 0.38rem 0.72rem; font-size: 0.84rem; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 0.9rem;
+    }
+
+    .dropzone {
+      border: 2px dashed #b9c8dc;
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 1.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .dropzone p { margin: 0.25rem 0; }
+    .dropzone .sub { font-size: 0.84rem; color: var(--muted); }
+
+    .preview-img {
+      max-width: 340px;
+      max-height: 280px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-top: 0.75rem;
+      display: block;
+    }
+
+    .progress-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.95rem 1.1rem;
+      margin-top: 1rem;
+      display: none;
+    }
+    .progress-box.visible { display: block; }
+    .progress-box ul { margin: 0.45rem 0 0 1.2rem; padding: 0; font-size: 0.9rem; color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 0.68rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 600;
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+    .badge-low { background: #fff3cd; color: #8a5a00; }
+    .badge-normal { background: #d1e7dd; color: #0f5132; }
+    .badge-high { background: #f8d7da; color: #842029; }
+    .badge-unknown { background: #e2e3e5; color: #41464b; }
+
+    .source-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--neutral-bg);
+      color: var(--neutral-text);
+    }
+    .source-tag.live { background: #cfe2ff; color: #0a58ca; }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .audio-wrap { margin-top: 0.65rem; }
+    .audio-wrap audio { width: 100%; max-width: 420px; height: 38px; margin-top: 0.45rem; }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 2fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .details-grid .lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+
+    pre.raw-text {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 1rem;
+      border-radius: 9px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+    }
+
+    .muted { color: var(--muted); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-list { flex-direction: row; flex-wrap: wrap; }
+      .nav-btn { width: auto; }
+      .main { padding: 1.2rem 1rem 2.5rem; }
+      .steps-grid { grid-template-columns: repeat(3, 1fr); }
+      .row-2, .metrics-grid, .details-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <h2>🩺 MediExplain AI</h2>
+          <p>Multilingual Medical Report Simplifier with Voice Assistance</p>
+        </div>
+        <nav class="nav-list" id="nav-list">
+          <button class="nav-btn active" data-page="home">Home</button>
+          <button class="nav-btn" data-page="upload">Upload Report</button>
+          <button class="nav-btn" data-page="results">Results Dashboard</button>
+          <button class="nav-btn" data-page="details">Report Details</button>
+          <button class="nav-btn" data-page="about">About / How It Works</button>
+          <button class="nav-btn" data-page="safety">Safety &amp; Disclaimer</button>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        🔒 Educational prototype only — not a diagnostic tool. Always consult a qualified healthcare professional.
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- HOME -->
+      <section id="page-home" class="page active">
+        <div class="hero">
+          <h1>🩺 MediExplain AI</h1>
+          <p>Multilingual Medical Report Simplifier with Voice Assistance</p>
+        </div>
+
+        <div class="banner-warn">
+          ⚠️ <strong>Safety notice:</strong> For educational / report-understanding purposes only. This does not provide diagnosis or treatment. Consult a qualified healthcare professional.
+        </div>
+
+        <h3>How it works</h3>
+        <div class="steps-grid">
+          <div class="step-tile"><div class="icon">📤</div><div class="label">Upload</div></div>
+          <div class="step-tile"><div class="icon">🔎</div><div class="label">OCR</div></div>
+          <div class="step-tile"><div class="icon">🧩</div><div class="label">Extract</div></div>
+          <div class="step-tile"><div class="icon">📊</div><div class="label">Classify</div></div>
+          <div class="step-tile"><div class="icon">💬</div><div class="label">Explain</div></div>
+          <div class="step-tile"><div class="icon">🔊</div><div class="label">Listen</div></div>
+        </div>
+
+        <p>
+          Upload a lab report as <strong>PDF, JPG, JPEG or PNG</strong> (or paste report text).
+          MediExplain AI reads it, compares each result against the reference range
+          <strong>printed on your own report</strong>, labels it Low / Normal / High, explains it
+          in plain language, translates it into your chosen language, and reads it aloud.
+        </p>
+
+        <div class="card">
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="home-lang">Choose your language</label>
+              <select id="home-lang" class="lang-sync">
+                <option value="English">English</option>
+                <option value="Marathi">Marathi</option>
+                <option value="Hindi">Hindi</option>
+              </select>
+            </div>
+            <div>
+              <button class="btn btn-primary" style="width:100%" onclick="navigate('upload')">📤 Upload Report</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="banner-info">
+          New to MediExplain AI? Try the <strong>built-in sample report</strong> from the Upload page — no file needed — to see the full flow end-to-end.
+        </div>
+      </section>
+
+      <!-- UPLOAD -->
+      <section id="page-upload" class="page">
+        <h2>Upload Report</h2>
+        <p class="muted">PDF, JPG, JPEG or PNG — your file is analyzed only in this session.</p>
+
+        <div class="banner-warn">
+          ⚠️ <strong>Safety notice:</strong> For educational / report-understanding purposes only. This does not provide diagnosis or treatment. Consult a qualified healthcare professional.
+        </div>
+
+        <div class="card">
+          <div style="max-width:340px;margin-bottom:1rem;">
+            <label class="field-label" for="upload-lang">Language for explanation</label>
+            <select id="upload-lang" class="lang-sync">
+              <option value="English">English</option>
+              <option value="Marathi">Marathi</option>
+              <option value="Hindi">Hindi</option>
+            </select>
+          </div>
+
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="file-input" accept=".pdf,.jpg,.jpeg,.png,.txt" class="hidden" />
+            <p><strong>Drag and drop your lab report here, or click to browse</strong></p>
+            <p class="sub">Accepted formats: PDF, JPG, JPEG, PNG (or TXT). Max size: 15 MB (4.5 MB on Vercel serverless uploads).</p>
+          </div>
+
+          <div id="file-preview-area" class="hidden" style="margin-top:0.85rem;">
+            <div id="file-status" class="banner-ok"></div>
+            <img id="image-preview" class="preview-img hidden" alt="Uploaded report preview" />
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-analyze" class="btn btn-primary" disabled onclick="handleAnalyzeFile()">🧪 Analyze</button>
+            <button id="btn-sample" class="btn" onclick="handleSampleReport()">▶ Try Sample Report</button>
+            <button id="btn-clear" class="btn hidden" onclick="clearSelectedFile()">🗑 Remove file</button>
+          </div>
+
+          <details style="margin-top:1.1rem;">
+            <summary style="cursor:pointer;font-weight:600;">Or paste lab report text directly</summary>
+            <div style="margin-top:0.7rem;">
+              <textarea id="pasted-text" placeholder="Example:&#10;Haemoglobin       9.5   g/dL     12 - 15&#10;Fasting Glucose   105   mg/dL    70-100"></textarea>
+              <div class="btn-row">
+                <button class="btn btn-primary" onclick="handleAnalyzePastedText()">🧪 Analyze Pasted Text</button>
+              </div>
+            </div>
+          </details>
+
+          <div id="progress-box" class="progress-box">
+            <strong id="progress-title">Processing...</strong>
+            <ul id="progress-steps"></ul>
+          </div>
+          <div id="upload-error" class="banner-danger hidden"></div>
+        </div>
+      </section>
+
+      <!-- RESULTS -->
+      <section id="page-results" class="page">
+        <h2>Results Dashboard</h2>
+        <div id="results-empty" class="card">
+          <p>No analyzed report yet. Go to <strong>Upload Report</strong> to get started.</p>
+          <button class="btn btn-primary" onclick="navigate('upload')">📤 Go to Upload Report</button>
+        </div>
+
+        <div id="results-content" class="hidden">
+          <div id="results-success-banner" class="banner-ok"></div>
+
+          <div class="metrics-grid">
+            <div class="metric-card"><div class="k">Language</div><div class="v" id="meta-lang">-</div></div>
+            <div class="metric-card"><div class="k">Analyzed</div><div class="v" id="meta-time">-</div></div>
+            <div class="metric-card"><div class="k">Tests found</div><div class="v" id="meta-count">0</div></div>
+          </div>
+
+          <div class="banner-warn">
+            ⚠️ <strong>Safety notice:</strong> For educational / report-understanding purposes only. This does not provide diagnosis or treatment. Consult a qualified healthcare professional.
+          </div>
+
+          <h3>Test Results</h3>
+          <div class="card" style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Test Name</th>
+                  <th>Result</th>
+                  <th>Unit</th>
+                  <th>Reference Range</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="results-table-body"></tbody>
+            </table>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:1rem;margin:1.25rem 0 0.75rem;">
+            <h3 style="margin:0;">Explanations</h3>
+            <div style="min-width:240px;">
+              <label class="field-label" for="results-lang-switch">Switch explanation language</label>
+              <select id="results-lang-switch" onchange="handleSwitchResultsLanguage(this.value)">
+                <option value="English">English</option>
+                <option value="Marathi">Marathi</option>
+                <option value="Hindi">Hindi</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="explanations-list"></div>
+
+          <h3>Actions</h3>
+          <div class="btn-row">
+            <button class="btn" onclick="navigate('upload')">🔁 Analyze another report</button>
+            <button class="btn btn-primary" onclick="downloadSummaryTxt()">⬇ Download summary (.txt)</button>
+            <button class="btn" onclick="navigate('details')">📄 View Report Details</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORT DETAILS -->
+      <section id="page-details" class="page">
+        <h2>Report Details</h2>
+        <p class="muted">Full extracted information for every test row.</p>
+
+        <div id="details-empty" class="card">
+          <p>No analyzed report yet. Go to <strong>Upload Report</strong> to get started.</p>
+        </div>
+
+        <div id="details-content" class="hidden">
+          <div id="details-cards"></div>
+          <div class="card">
+            <details>
+              <summary style="cursor:pointer;font-weight:600;">Show raw extracted text (debug / transparency)</summary>
+              <p class="muted" id="details-engine" style="margin:0.6rem 0 0.4rem;"></p>
+              <pre id="details-raw-text" class="raw-text"></pre>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABOUT -->
+      <section id="page-about" class="page">
+        <h2>About / How It Works</h2>
+        <div class="card">
+          <p>MediExplain AI takes a lab report you upload and walks it through six steps:</p>
+          <p><strong>1. OCR (Optical Character Recognition)</strong><br />
+          The system reads the text out of your PDF (via text layer extraction or OCR) or photo/scan, so it can identify each reported line.</p>
+          <p><strong>2. Data Extraction</strong><br />
+          The extracted text is parsed to identify each test's name, numeric result, unit, and the reference range <strong>exactly as printed on your report</strong>.</p>
+          <p><strong>3. Analysis</strong><br />
+          Your result is compared with that same printed reference range:</p>
+          <ul>
+            <li>Below the range → <strong>Low</strong></li>
+            <li>Within the range → <strong>Normal</strong></li>
+            <li>Above the range → <strong>High</strong></li>
+            <li>Range or value unclear → <strong>Unable to determine</strong> (never guessed)</li>
+          </ul>
+          <p><strong>4. AI Explanation</strong><br />
+          A short, plain-language explanation is generated for each test — what it measures and whether your value sits below, within, or above the range. The system is explicitly instructed <strong>never</strong> to name a disease, diagnose a condition, or suggest medicines or treatment.</p>
+          <p><strong>5. Translation</strong><br />
+          The explanation is translated into your chosen language (English, Marathi or Hindi for this prototype — more Indian languages are planned).</p>
+          <p><strong>6. Text-to-Speech</strong><br />
+          Each explanation can be read aloud with a Listen button, for accessibility.</p>
+          <hr style="border:none;border-top:1px solid var(--border);margin:1.1rem 0;" />
+          <h3>Why this exists</h3>
+          <p>Lab reports are often full of jargon and are handed to patients with little explanation. MediExplain AI is a <strong>college project prototype</strong> aimed at making reports more understandable — especially for elderly, low-literacy, rural, or non-English-speaking users — while staying strictly within a safe, non-diagnostic boundary.</p>
+        </div>
+      </section>
+
+      <!-- SAFETY & DISCLAIMER -->
+      <section id="page-safety" class="page">
+        <h2>Safety &amp; Disclaimer</h2>
+        <div class="banner-danger">
+          ⚠️ For educational / report-understanding purposes only. This does not provide diagnosis or treatment. Consult a qualified healthcare professional.
+        </div>
+
+        <div class="card">
+          <h3>What this tool does</h3>
+          <ul>
+            <li>Reads the text of a lab report you upload.</li>
+            <li>Compares each numeric result with the reference range <strong>printed on that same report</strong>.</li>
+            <li>Labels each result Low, Normal, or High — or "Unable to determine" if the value or range can't be reliably read.</li>
+            <li>Explains, in plain language, what a test generally measures and whether your value falls below, within, or above the range.</li>
+            <li>Translates that explanation and can read it aloud.</li>
+          </ul>
+
+          <h3>What this tool does <strong>not</strong> do</h3>
+          <ul>
+            <li>It does <strong>not</strong> diagnose any disease or condition.</li>
+            <li>It does <strong>not</strong> name a disease based on your results.</li>
+            <li>It does <strong>not</strong> prescribe medicines, supplements, dosages, or treatment.</li>
+            <li>It does <strong>not</strong> invent a reference range if one isn't printed or can't be read.</li>
+            <li>It is <strong>not</strong> a substitute for a doctor, lab professional, or any qualified healthcare provider.</li>
+          </ul>
+          <p><strong>Always consult a qualified healthcare professional</strong> to interpret your results and to make any medical decisions.</p>
+          <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;" />
+          <h3>Privacy</h3>
+          <ul>
+            <li>This is a student prototype. Uploaded files are processed only to produce your results and are not shared with third parties beyond the OCR/AI/translation/voice services this app is configured to use.</li>
+            <li>Demo report history is stored only for convenience in this browser (and temporarily in session SQLite when available), and you can delete it below at any time.</li>
+            <li>The app avoids collecting any personal information beyond what's on the report itself, and does not require you to create an account.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+            <h3 style="margin:0;">Your stored report history (demo)</h3>
+            <button id="btn-delete-all" class="btn btn-danger btn-sm hidden" onclick="deleteAllHistory()">🗑 Delete ALL stored history</button>
+          </div>
+          <div id="history-container" style="margin-top:0.75rem;"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const HISTORY_KEY = "mediexplain_history_v1";
+    let currentLanguage = "English";
+    let selectedFile = null;
+    let currentReport = null;
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function navigate(pageId) {
+      document.querySelectorAll(".page").forEach((el) => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.page === pageId);
+      });
+      const target = document.getElementById("page-" + pageId);
+      if (target) target.classList.add("active");
+      if (pageId === "safety") renderHistory();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => navigate(btn.dataset.page));
+    });
+
+    function syncLanguageSelects(lang) {
+      currentLanguage = lang;
+      document.querySelectorAll(".lang-sync").forEach((sel) => {
+        sel.value = lang;
+      });
+    }
+    document.querySelectorAll(".lang-sync").forEach((sel) => {
+      sel.addEventListener("change", (e) => syncLanguageSelects(e.target.value));
+    });
+
+    function statusBadgeHtml(status) {
+      const map = {
+        "Low": ["badge-low", "⬇ Low"],
+        "Normal": ["badge-normal", "✔ Normal"],
+        "High": ["badge-high", "⬆ High"],
+        "Unable to determine": ["badge-unknown", "❓ Unable to determine"],
+      };
+      const [cls, label] = map[status] || map["Unable to determine"];
+      return `<span class="badge ${cls}">${label}</span>`;
+    }
+
+    function sourceBadgeHtml(source) {
+      const map = {
+        "llm": ["AI-generated", true],
+        "offline-template": ["Offline template", false],
+        "online": ["Online translation", true],
+        "offline-fallback": ["Offline fallback", false],
+        "original": ["Original", false],
+      };
+      const [label, isLive] = map[source] || [escapeHtml(source), false];
+      return `<span class="source-tag ${isLive ? "live" : ""}">${label}</span>`;
+    }
+
+    // File selection & drag-and-drop
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("file-input");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        selectFile(e.dataTransfer.files[0]);
+      }
+    });
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files && fileInput.files[0]) {
+        selectFile(fileInput.files[0]);
+      }
+    });
+
+    function selectFile(file) {
+      hideUploadError();
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (!["pdf", "jpg", "jpeg", "png", "txt"].includes(ext)) {
+        showUploadError(`Unsupported file type ".${ext}". Please select PDF, JPG, JPEG, or PNG.`);
+        return;
+      }
+      const sizeMb = file.size / (1024 * 1024);
+      if (sizeMb > 15) {
+        showUploadError(`File is ${sizeMb.toFixed(1)} MB. Please upload a file under 15 MB.`);
+        return;
+      }
+      selectedFile = file;
+      document.getElementById("file-preview-area").classList.remove("hidden");
+      document.getElementById("file-status").textContent = `✅ ${file.name} (${sizeMb.toFixed(2)} MB) ready for analysis.`;
+      document.getElementById("btn-analyze").disabled = false;
+      document.getElementById("btn-clear").classList.remove("hidden");
+
+      const imgPreview = document.getElementById("image-preview");
+      if (["jpg", "jpeg", "png"].includes(ext)) {
+        imgPreview.src = URL.createObjectURL(file);
+        imgPreview.classList.remove("hidden");
+      } else {
+        imgPreview.classList.add("hidden");
+      }
+    }
+
+    function clearSelectedFile() {
+      selectedFile = null;
+      fileInput.value = "";
+      document.getElementById("file-preview-area").classList.add("hidden");
+      document.getElementById("image-preview").classList.add("hidden");
+      document.getElementById("btn-analyze").disabled = true;
+      document.getElementById("btn-clear").classList.add("hidden");
+      hideUploadError();
+    }
+
+    function showUploadError(msg) {
+      const box = document.getElementById("upload-error");
+      box.textContent = "❌ " + msg;
+      box.classList.remove("hidden");
+    }
+
+    function hideUploadError() {
+      document.getElementById("upload-error").classList.add("hidden");
+    }
+
+    function startProgress(title, steps) {
+      const box = document.getElementById("progress-box");
+      document.getElementById("progress-title").textContent = title;
+      const ul = document.getElementById("progress-steps");
+      ul.innerHTML = "";
+      steps.forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = s;
+        ul.appendChild(li);
+      });
+      box.classList.add("visible");
+    }
+
+    function appendProgress(step) {
+      const ul = document.getElementById("progress-steps");
+      const li = document.createElement("li");
+      li.textContent = step;
+      ul.appendChild(li);
+    }
+
+    function stopProgress() {
+      document.getElementById("progress-box").classList.remove("visible");
+    }
+
+    function setBusy(busy) {
+      document.getElementById("btn-analyze").disabled = busy || !selectedFile;
+      document.getElementById("btn-sample").disabled = busy;
+    }
+
+    async function loadTesseractJs() {
+      if (window.Tesseract) return window.Tesseract;
+      await new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        s.onload = resolve;
+        s.onerror = () => reject(new Error("Could not load browser OCR script."));
+        document.head.appendChild(s);
+      });
+      return window.Tesseract;
+    }
+
+    async function runClientSideImageOcr(file) {
+      appendProgress("🔎 Server OCR unavailable — running browser OCR on your image...");
+      const Tesseract = await loadTesseractJs();
+      const result = await Tesseract.recognize(file, "eng");
+      const text = (result && result.data && result.data.text) ? result.data.text.trim() : "";
+      if (!text) {
+        throw new Error("No readable text could be extracted from this image.");
+      }
+      appendProgress("🧩 Extracting test values and generating explanations...");
+      const resp = await fetch("/api/analyze-text", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          filename: file.name,
+          language: currentLanguage,
+          ocr_engine: "browser-tesseract-js",
+        }),
+      });
+      return await resp.json();
+    }
+
+    async function handleAnalyzeFile() {
+      if (!selectedFile) return;
+      hideUploadError();
+      setBusy(true);
+      startProgress("Analyzing report...", [
+        "📤 Uploading file...",
+        "🔎 Reading document text (OCR)...",
+        "🧩 Extracting & classifying test results...",
+      ]);
+
+      try {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+        formData.append("language", currentLanguage);
+
+        const resp = await fetch("/api/analyze", { method: "POST", body: formData });
+        if (resp.status === 413) {
+          throw new Error("File is too large for serverless upload (max ~4.5 MB on Vercel). Try a compressed image/PDF or paste the report text.");
+        }
+        let data = await resp.json();
+
+        if (!data.ok && data.needs_client_ocr) {
+          const ext = (selectedFile.name.split(".").pop() || "").toLowerCase();
+          if (["jpg", "jpeg", "png"].includes(ext)) {
+            data = await runClientSideImageOcr(selectedFile);
+          }
+        }
+
+        if (!data.ok) {
+          throw new Error(data.error || "Analysis failed.");
+        }
+        finishAnalysis(data);
+      } catch (err) {
+        stopProgress();
+        showUploadError(err.message || "Unexpected error while analyzing report.");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function handleSampleReport() {
+      hideUploadError();
+      setBusy(true);
+      startProgress("Analyzing sample report...", [
+        "📄 Loading built-in sample report...",
+        "🧩 Extracting & classifying 9 tests...",
+        "💬 Generating & translating explanations...",
+      ]);
+      try {
+        const resp = await fetch("/api/sample", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ language: currentLanguage }),
+        });
+        const data = await resp.json();
+        if (!data.ok) throw new Error(data.error || "Failed to load sample report.");
+        finishAnalysis(data);
+      } catch (err) {
+        stopProgress();
+        showUploadError(err.message || "Unexpected error loading sample report.");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function handleAnalyzePastedText() {
+      const text = document.getElementById("pasted-text").value.trim();
+      if (!text) {
+        showUploadError("Please paste some lab report text first.");
+        return;
+      }
+      hideUploadError();
+      setBusy(true);
+      startProgress("Analyzing pasted text...", [
+        "🧩 Extracting test rows...",
+        "📊 Comparing against printed reference ranges...",
+        "💬 Generating & translating explanations...",
+      ]);
+      try {
+        const resp = await fetch("/api/analyze-text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            filename: "pasted_report.txt",
+            language: currentLanguage,
+            ocr_engine: "pasted-text",
+          }),
+        });
+        const data = await resp.json();
+        if (!data.ok) throw new Error(data.error || "Failed to analyze text.");
+        finishAnalysis(data);
+      } catch (err) {
+        stopProgress();
+        showUploadError(err.message || "Unexpected error analyzing pasted text.");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function finishAnalysis(data) {
+      stopProgress();
+      currentReport = data;
+      saveHistoryItem(data);
+      renderResults();
+      renderDetails();
+      navigate("results");
+    }
+
+    function renderResults() {
+      const emptyEl = document.getElementById("results-empty");
+      const contentEl = document.getElementById("results-content");
+      if (!currentReport || !currentReport.results) {
+        emptyEl.classList.remove("hidden");
+        contentEl.classList.add("hidden");
+        return;
+      }
+      emptyEl.classList.add("hidden");
+      contentEl.classList.remove("hidden");
+
+      document.getElementById("results-success-banner").textContent =
+        `✅ Report analyzed successfully — ${currentReport.filename}`;
+      document.getElementById("meta-lang").textContent = currentReport.language;
+      document.getElementById("meta-time").textContent = currentReport.analyzed_at;
+      document.getElementById("meta-count").textContent = String(currentReport.results.length);
+      document.getElementById("results-lang-switch").value = currentReport.language;
+
+      const tbody = document.getElementById("results-table-body");
+      tbody.innerHTML = "";
+      currentReport.results.forEach((r) => {
+        const tr = document.createElement("tr");
+        const val = r.value !== null && r.value !== undefined ? r.value : "N/A";
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(r.test_name)}</strong></td>
+          <td>${escapeHtml(val)}</td>
+          <td>${escapeHtml(r.unit || "-")}</td>
+          <td>${escapeHtml(r.reference_text)}</td>
+          <td>${statusBadgeHtml(r.status)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const list = document.getElementById("explanations-list");
+      list.innerHTML = "";
+      currentReport.results.forEach((r, idx) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const uncertainNote = r.status === "Unable to determine"
+          ? `<p class="muted" style="font-size:0.84rem;margin:0.35rem 0;">⚠️ Uncertain: the value or reference range for this test could not be reliably read, so no Low/Normal/High classification is shown.</p>`
+          : "";
+        card.innerHTML = `
+          <div class="card-head">
+            <strong style="font-size:1.02rem;">${escapeHtml(r.test_name)}</strong>
+            ${statusBadgeHtml(r.status)}
+          </div>
+          ${uncertainNote}
+          <p style="margin:0.5rem 0 0.65rem;">${escapeHtml(r.explanation_local)}</p>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
+            ${sourceBadgeHtml(r.explanation_source)}
+            ${r.translation_source && r.translation_source !== "original" ? sourceBadgeHtml(r.translation_source) : ""}
+          </div>
+          <div class="audio-wrap">
+            <button class="btn btn-sm" id="listen-btn-${idx}" onclick="playExplanationAudio(${idx})">🔊 Listen</button>
+            <div id="audio-slot-${idx}"></div>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    async function handleSwitchResultsLanguage(newLang) {
+      if (!currentReport) return;
+      syncLanguageSelects(newLang);
+      const list = document.getElementById("explanations-list");
+      list.style.opacity = "0.55";
+      try {
+        const resp = await fetch("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ results: currentReport.results, language: newLang }),
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          currentReport.results = data.results;
+          currentReport.language = data.language;
+          renderResults();
+          renderDetails();
+        }
+      } finally {
+        list.style.opacity = "1";
+      }
+    }
+
+    async function playExplanationAudio(idx) {
+      if (!currentReport || !currentReport.results[idx]) return;
+      const r = currentReport.results[idx];
+      const btn = document.getElementById(`listen-btn-${idx}`);
+      const slot = document.getElementById(`audio-slot-${idx}`);
+      btn.disabled = true;
+      btn.textContent = "⏳ Preparing audio...";
+      slot.innerHTML = "";
+
+      try {
+        const resp = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: r.explanation_local, language: currentReport.language }),
+        });
+
+        if (resp.ok) {
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = document.createElement("audio");
+          audio.controls = true;
+          audio.autoplay = true;
+          audio.src = url;
+          slot.appendChild(audio);
+          return;
+        }
+
+        const errData = await resp.json().catch(() => ({}));
+        if ("speechSynthesis" in window) {
+          const utter = new SpeechSynthesisUtterance(r.explanation_local);
+          const langMap = { English: "en-IN", Hindi: "hi-IN", Marathi: "mr-IN" };
+          utter.lang = langMap[currentReport.language] || "en-IN";
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utter);
+          slot.innerHTML = `<p class="muted" style="font-size:0.82rem;margin:0.4rem 0 0;">🔊 Reading aloud using browser speech synthesis.</p>`;
+        } else {
+          slot.innerHTML = `<p class="muted" style="font-size:0.84rem;margin:0.4rem 0 0;">⚠️ Audio unavailable: ${escapeHtml(errData.error || "TTS service failed.")}</p>`;
+        }
+      } catch (err) {
+        slot.innerHTML = `<p class="muted" style="font-size:0.84rem;margin:0.4rem 0 0;">⚠️ Audio unavailable: ${escapeHtml(err.message)}</p>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔊 Listen";
+      }
+    }
+
+    function downloadSummaryTxt() {
+      if (!currentReport) return;
+      const lines = [
+        "MediExplain AI - Simplified Report Summary",
+        `Source file: ${currentReport.filename}`,
+        `Analyzed: ${currentReport.analyzed_at}`,
+        `Language: ${currentReport.language}`,
+        "",
+        "For educational / report-understanding purposes only. This does not provide",
+        "diagnosis or treatment. Consult a qualified healthcare professional.",
+        "=".repeat(60),
+        "",
+      ];
+      currentReport.results.forEach((r) => {
+        const val = r.value !== null && r.value !== undefined ? `${r.value} ${r.unit}`.trim() : "N/A";
+        lines.push(r.test_name);
+        lines.push(`  Result: ${val}   Reference: ${r.reference_text}   Status: ${r.status}`);
+        lines.push(`  Explanation: ${r.explanation_local}`);
+        lines.push("");
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "mediexplain_summary.txt";
+      a.click();
+    }
+
+    function renderDetails() {
+      const emptyEl = document.getElementById("details-empty");
+      const contentEl = document.getElementById("details-content");
+      if (!currentReport || !currentReport.results) {
+        emptyEl.classList.remove("hidden");
+        contentEl.classList.add("hidden");
+        return;
+      }
+      emptyEl.classList.add("hidden");
+      contentEl.classList.remove("hidden");
+
+      const container = document.getElementById("details-cards");
+      container.innerHTML = "";
+      currentReport.results.forEach((r) => {
+        const val = r.value !== null && r.value !== undefined ? r.value : "N/A";
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="details-grid">
+            <div><div class="lbl">Test name</div><strong>${escapeHtml(r.test_name)}</strong></div>
+            <div><div class="lbl">Value</div>${escapeHtml(val)}</div>
+            <div><div class="lbl">Unit</div>${escapeHtml(r.unit || "-")}</div>
+            <div><div class="lbl">Reference range</div>${escapeHtml(r.reference_text)}</div>
+            <div><div class="lbl">Status</div>${statusBadgeHtml(r.status)}</div>
+          </div>
+          <p style="margin:0.4rem 0;"><strong>Explanation (English):</strong> ${escapeHtml(r.explanation_en)}</p>
+          <p style="margin:0.4rem 0 0;"><strong>Explanation (${escapeHtml(currentReport.language)}):</strong> ${escapeHtml(r.explanation_local)}</p>
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById("details-engine").textContent =
+        `Extraction engine: ${currentReport.ocr_engine || "unknown"}`;
+      document.getElementById("details-raw-text").textContent =
+        currentReport.raw_text || "No raw text available.";
+    }
+
+    // Browser-backed history (works seamlessly on serverless Vercel too)
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistoryItem(report) {
+      const list = loadHistory();
+      const entry = {
+        local_id: Date.now(),
+        server_id: report.report_id || null,
+        created_at: report.analyzed_at,
+        language: report.language,
+        filename: report.filename,
+        ocr_engine: report.ocr_engine,
+        raw_text: report.raw_text,
+        results: report.results,
+      };
+      list.unshift(entry);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 25)));
+      } catch {}
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      const container = document.getElementById("history-container");
+      const delAllBtn = document.getElementById("btn-delete-all");
+      if (!list.length) {
+        delAllBtn.classList.add("hidden");
+        container.innerHTML = `<p class="muted">No reports stored yet.</p>`;
+        return;
+      }
+      delAllBtn.classList.remove("hidden");
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Analyzed</th>
+              <th>Language</th>
+              <th>Source file</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((item, idx) => `
+              <tr>
+                <td>#${list.length - idx}</td>
+                <td>${escapeHtml(item.created_at)}</td>
+                <td>${escapeHtml(item.language)}</td>
+                <td>${escapeHtml(item.filename || "-")}</td>
+                <td style="display:flex;gap:0.4rem;">
+                  <button class="btn btn-sm" onclick="openHistoryItem(${item.local_id})">👁 View</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteHistoryItem(${item.local_id})">🗑 Delete</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function openHistoryItem(localId) {
+      const item = loadHistory().find((x) => x.local_id === localId);
+      if (!item) return;
+      currentReport = {
+        report_id: item.server_id,
+        filename: item.filename,
+        language: item.language,
+        analyzed_at: item.created_at,
+        ocr_engine: item.ocr_engine,
+        raw_text: item.raw_text,
+        results: item.results,
+      };
+      renderResults();
+      renderDetails();
+      navigate("results");
+    }
+
+    async function deleteHistoryItem(localId) {
+      const list = loadHistory();
+      const target = list.find((x) => x.local_id === localId);
+      const next = list.filter((x) => x.local_id !== localId);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      if (target && target.server_id) {
+        fetch(`/api/history/${target.server_id}`, { method: "DELETE" }).catch(() => {});
+      }
+      renderHistory();
+    }
+
+    async function deleteAllHistory() {
+      localStorage.removeItem(HISTORY_KEY);
+      fetch("/api/history", { method: "DELETE" }).catch(() => {});
+      renderHistory();
+    }
+  </script>
+</body>
+</html>

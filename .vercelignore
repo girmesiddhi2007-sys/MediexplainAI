@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.pyc
+.env
+.git/
+tests/
+scratch/
+ui/
+streamlit_app.py
+requirements-streamlit.txt
+database/mediexplain.db
+uploads/*
+outputs/*

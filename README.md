@@ -2,8 +2,8 @@
 
 **Multilingual Medical Report Simplifier with Voice Assistance**
 
-A college-project prototype (Streamlit) that lets a user upload a lab
-report (PDF/JPG/JPEG/PNG), extracts each test's value and reference range,
+A college-project prototype (**FastAPI** web app ready for **Vercel**, with an optional local **Streamlit** UI in `streamlit_app.py`) that lets a user upload a lab
+report (PDF/JPG/JPEG/PNG) or paste report text, extracts each test's value and reference range,
 classifies it as **Low / Normal / High** against the range printed on the
 report, explains it in plain language, translates the explanation into
 English / Marathi / Hindi, and reads it aloud.
@@ -40,28 +40,33 @@ Optional upgrades (not required):
 
 ```
 mediexplain-ai/
-├── app.py                     # Streamlit entry point / page router
-├── requirements.txt
+├── app.py                     # FastAPI web app entry point (Vercel + local)
+├── streamlit_app.py           # Optional local Streamlit entry point
+├── templates/
+│   └── index.html             # Responsive web UI for FastAPI / Vercel
+├── requirements.txt           # Vercel & FastAPI runtime dependencies
+├── requirements-streamlit.txt # Optional local Streamlit UI dependencies
+├── .vercelignore
 ├── .env.example
 ├── README.md
 ├── config/
 │   └── settings.py            # env vars, constants, safety disclaimer text
 ├── modules/
-│   ├── ocr.py                 # Tesseract OCR + OpenCV preprocessing
+│   ├── ocr.py                 # PyPDF2 + Tesseract/Vision/browser OCR fallback
 │   ├── extraction.py          # regex-based test/value/unit/range parsing
 │   ├── analysis.py            # Low/Normal/High classification
 │   ├── ai_explanation.py      # LLM + offline-template explanation
 │   ├── translation.py         # online + offline-fallback translation
-│   ├── text_to_speech.py      # gTTS with graceful failure
+│   ├── text_to_speech.py      # gTTS in-memory & file synthesis
 │   └── pipeline.py            # orchestrates the full flow with progress events
-├── ui/
+├── ui/                        # Streamlit UI pages (for streamlit_app.py)
 │   ├── home.py
-│   ├── upload.py               # includes inline "Processing" progress states
-│   ├── results.py               # Results Dashboard
+│   ├── upload.py
+│   ├── results.py
 │   ├── report_details.py
 │   ├── about.py
 │   ├── safety.py
-│   └── components.py           # shared badges/banners
+│   └── components.py
 ├── database/
 │   └── db.py                   # SQLite: report history + delete
 ├── data/
@@ -70,7 +75,8 @@ mediexplain-ai/
 ├── outputs/                    # (runtime) generated audio files
 └── tests/
     ├── test_extraction.py
-    └── test_analysis.py
+    ├── test_analysis.py
+    └── test_app.py
 ```
 
 ---
@@ -117,13 +123,28 @@ ANTHROPIC_API_KEY=your_key_here
 
 ---
 
-## 4. Run the app
+## 4. Run the app (Web / Vercel or Local)
 
+### Deploy on Vercel
+1. Push this repository to GitHub.
+2. Import the repository in Vercel and click **Deploy** (zero-config FastAPI detection automatically builds [`app.py`](app.py) using `requirements.txt`).
+3. Optional environment variables in Vercel Project Settings:
+   - `ANTHROPIC_API_KEY` — enables Claude explanations & Vision OCR fallback on scanned images
+   - `FORCE_OFFLINE_DEMO=true` — forces offline template/fallback mode
+
+### Run FastAPI locally
 ```bat
 venv\Scripts\activate
-streamlit run app.py
+uvicorn app:app --reload
 ```
+Then open `http://127.0.0.1:8000` in your browser.
 
+### Optional: Run the Streamlit UI locally
+```bat
+venv\Scripts\activate
+pip install -r requirements-streamlit.txt
+streamlit run streamlit_app.py
+```
 Streamlit will open the app in your browser (usually `http://localhost:8501`).
 
 ---

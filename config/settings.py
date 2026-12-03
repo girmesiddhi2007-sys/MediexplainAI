@@ -3,6 +3,7 @@ Central configuration for MediExplain AI.
 Loads environment variables and exposes simple constants used across modules.
 """
 import os
+import tempfile
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -27,12 +28,15 @@ TESSERACT_CMD = os.getenv("TESSERACT_CMD", "").strip()
 POPPLER_PATH = os.getenv("POPPLER_PATH", "").strip()
 FORCE_OFFLINE_DEMO = os.getenv("FORCE_OFFLINE_DEMO", "false").strip().lower() == "true"
 
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "database", "mediexplain.db")
-UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "uploads")
-OUTPUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "outputs")
-SAMPLE_REPORT_PATH = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "sample_report.txt"
-)
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+# Vercel functions only allow writes inside /tmp.
+_RUNTIME_DIR = os.path.join(tempfile.gettempdir(), "mediexplain-ai") if IS_VERCEL else BASE_DIR
+
+DB_PATH = os.path.join(_RUNTIME_DIR, "database", "mediexplain.db")
+UPLOAD_DIR = os.path.join(_RUNTIME_DIR, "uploads")
+OUTPUT_DIR = os.path.join(_RUNTIME_DIR, "outputs")
+SAMPLE_REPORT_PATH = os.path.join(BASE_DIR, "data", "sample_report.txt")
 
 SAFETY_DISCLAIMER = (
     "For educational / report-understanding purposes only. This does not provide "
